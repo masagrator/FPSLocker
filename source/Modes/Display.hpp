@@ -113,21 +113,15 @@ public:
 
 	// Called once every frame to handle inputs not handled by other UI elements
 	virtual bool handleInput(u64 keysDown, u64 keysHeld, const HidTouchState &touchPos, HidAnalogStickState joyStickPosLeft, HidAnalogStickState joyStickPosRight) override {
-		smInitialize();
-		if (R_SUCCEEDED(apmInitialize())) {
-			ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
-			apmGetPerformanceMode(&mode);
-			apmExit();
-			s32 width = 0;
-			s32 height_now = height;
-			ommGetDefaultDisplayResolution(&width, &height_now);
-			if (mode != ApmPerformanceMode_Boost || height != height_now) {
-				smExit();
-				tsl::goBack();
-				return true;
-			}
+		OmmOperationMode mode{};
+		ommGetOperationMode(&mode);
+		s32 width = 0;
+		s32 height_now = height;
+		ommGetDefaultDisplayResolution(&width, &height_now);
+		if (mode != OmmOperationMode_Console || height != height_now) {
+			tsl::goBack();
+			return true;
 		}
-		smExit();
 		if (keysDown & HidNpadButton_B) {
 			if (R_SUCCEEDED(SaltySD_Connect())) {
 				SaltySD_SetAllowedDockedRefreshRates(rr_default, height == 720);
@@ -292,21 +286,15 @@ public:
 
 	// Called once every frame to handle inputs not handled by other UI elements
 	virtual bool handleInput(u64 keysDown, u64 keysHeld, const HidTouchState &touchPos, HidAnalogStickState joyStickPosLeft, HidAnalogStickState joyStickPosRight) override {
-		smInitialize();
-		if (R_SUCCEEDED(apmInitialize())) {
-			ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
-			apmGetPerformanceMode(&mode);
-			apmExit();
-			s32 width = 0;
-			s32 height_now = height;
-			ommGetDefaultDisplayResolution(&width, &height_now);
-			if (height != height_now || mode != ApmPerformanceMode_Boost) {
-				smExit();
-				tsl::goBack();
-				return true;
-			}
+		OmmOperationMode mode{};
+		ommGetOperationMode(&mode);
+		s32 width = 0;
+		s32 height_now = height;
+		ommGetDefaultDisplayResolution(&width, &height_now);
+		if (height != height_now || mode != OmmOperationMode_Console) {
+			tsl::goBack();
+			return true;
 		}
-		smExit();
 		if (keysDown & HidNpadButton_B) {
 			if (R_SUCCEEDED(SaltySD_Connect())) {
 				SaltySD_SetAllowedDockedRefreshRates(rr_default, height == 720);
@@ -483,20 +471,15 @@ public:
 
 	// Called once every frame to handle inputs not handled by other UI elements
 	virtual bool handleInput(u64 keysDown, u64 keysHeld, const HidTouchState &touchPos, HidAnalogStickState joyStickPosLeft, HidAnalogStickState joyStickPosRight) override {
-		smInitialize();
-		if (R_SUCCEEDED(apmInitialize())) {
-			ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
-			apmGetPerformanceMode(&mode);
-			apmExit();
-			s32 width = 0;
-			s32 height_now = height;
-			ommGetDefaultDisplayResolution(&width, &height_now);
-			if (mode != ApmPerformanceMode_Boost || height != height_now) {
-				tsl::goBack();
-				return true;
-			}
+		OmmOperationMode mode{};
+		ommGetOperationMode(&mode);
+		s32 width = 0;
+		s32 height_now = height;
+		ommGetDefaultDisplayResolution(&width, &height_now);
+		if (mode != OmmOperationMode_Console || height != height_now) {
+			tsl::goBack();
+			return true;
 		}
-		smExit();
 		if (keysDown & HidNpadButton_B) {
 			if (R_SUCCEEDED(SaltySD_Connect())) {
 				SaveDockedModeAllowedSave(rr, as, height == 720);
@@ -583,17 +566,12 @@ public:
 
 	// Called once every frame to handle inputs not handled by other UI elements
 	virtual bool handleInput(u64 keysDown, u64 keysHeld, const HidTouchState &touchPos, HidAnalogStickState joyStickPosLeft, HidAnalogStickState joyStickPosRight) override {
-		smInitialize();
-		if (R_SUCCEEDED(apmInitialize())) {
-			ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
-			apmGetPerformanceMode(&mode);
-			apmExit();
-			if (mode != ApmPerformanceMode_Boost) {
-				tsl::goBack();
-				return true;
-			}
+		OmmOperationMode mode{};
+		ommGetOperationMode(&mode);
+		if (mode != OmmOperationMode_Console) {
+			tsl::goBack();
+			return true;
 		}
-		smExit();
 		return false;   // Return true here to singal the inputs have been consumed
 	}
 };
@@ -606,7 +584,7 @@ private:
 	uint8_t highestRefreshRate;
 	uint8_t linkRate;
 	uint8_t laneCount;
-	ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
+	OmmOperationMode mode{};
 	bool block = false;
 	s32 height = 0;
 public:
@@ -626,17 +604,11 @@ public:
 		else if (linkRate == 6) strcpy(linkMode, "RBR");
 		else if (linkRate != 10) strcpy(linkMode, getStringID(Lang::Id_NoData));
 		snprintf(Docked_c, sizeof(Docked_c), getStringID(Lang::Id_MaxRefreshRateAvailable), highestRefreshRate, linkMode, crc32);
-		tsl::hlp::doWithSmSession([this]{
-			if (R_SUCCEEDED(apmInitialize())) {
-				mode = ApmPerformanceMode_Invalid;
-				apmGetPerformanceMode(&mode);
-				if (mode != ApmPerformanceMode_Boost) {
-					block = true;
-					strcpy(Docked_c, getStringID(Lang::Id_YouAreInDockedMode));
-				}
-				apmExit();
-			}
-		});
+		ommGetOperationMode(&mode);
+		if (mode != OmmOperationMode_Console) {
+			block = true;
+			strcpy(Docked_c, getStringID(Lang::Id_YouAreInDockedMode));
+		}
 	}
 
 	size_t base_height = 128;
@@ -668,7 +640,7 @@ public:
 			
 		}), 85);
 
-		if (mode == ApmPerformanceMode_Boost && (height == 720 || height == 1080)) {
+		if (mode == OmmOperationMode_Console && (height == 720 || height == 1080)) {
 			char string_temp[128];
 			snprintf(string_temp, sizeof(string_temp), getStringID(Lang::Id_AllowedRefreshRates), height);
 			auto *clickableListItem1 = new tsl::elm::ListItem2(string_temp);
@@ -747,18 +719,13 @@ public:
 					return true;
 				}
 			}
-			smInitialize();
-			if (R_SUCCEEDED(apmInitialize())) {
-				ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
-				apmGetPerformanceMode(&mode);
-				apmExit();
-				if (mode != ApmPerformanceMode_Boost) {
-					tsl::goBack();
-					tsl::changeTo<DockedGui>();
-					return true;
-				}
+			OmmOperationMode mode{};
+			ommGetOperationMode(&mode);
+			if (mode != OmmOperationMode_Console) {
+				tsl::goBack();
+				tsl::changeTo<DockedGui>();
+				return true;
 			}
-			smExit();
 		}
 
 		return false;
@@ -822,18 +789,12 @@ public:
 
 	// Called once every frame to handle inputs not handled by other UI elements
 	virtual bool handleInput(u64 keysDown, u64 keysHeld, const HidTouchState &touchPos, HidAnalogStickState joyStickPosLeft, HidAnalogStickState joyStickPosRight) override {
-		smInitialize();
-		if (R_SUCCEEDED(apmInitialize())) {
-			ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
-			apmGetPerformanceMode(&mode);
-			apmExit();
-			if (mode != ApmPerformanceMode_Boost) {
-				smExit();
-				tsl::goBack();
-				return true;
-			}
+		OmmOperationMode mode{};
+		ommGetOperationMode(&mode);
+		if (mode != OmmOperationMode_Console) {
+			tsl::goBack();
+			return true;
 		}
-		smExit();
 		return false;   // Return true here to singal the inputs have been consumed
 	}
 };
@@ -842,14 +803,14 @@ class DisplayGui : public tsl::Gui {
 private:
 	char refreshRate_c[40] = "";
 	bool isDocked = false;
-	ApmPerformanceMode entry_mode = ApmPerformanceMode_Invalid;
+	OmmOperationMode entry_mode{};
 	bool isPossiblyRetroRemake = false;
 	bool RetroRemakeMode = false;
 	uint8_t highestRefreshRate = 60;
 public:
     DisplayGui() {
 		if (isLite) {
-			entry_mode = ApmPerformanceMode_Normal;
+			entry_mode = OmmOperationMode_Handheld;
 			if (R_SUCCEEDED(SaltySD_Connect())) {
 				SaltySD_isPossiblyRetroRemake(&isPossiblyRetroRemake);
 				SaltySD_Term();
@@ -861,13 +822,7 @@ public:
 		}
 		else {
 			getDockedHighestRefreshRate(&highestRefreshRate);
-			smInitialize();
-			if (R_SUCCEEDED(apmInitialize())) {
-				apmGetPerformanceMode(&entry_mode);
-				apmExit();
-			}
-			else entry_mode = ApmPerformanceMode_Normal;
-			smExit();
+			ommGetOperationMode(&entry_mode);
 		}
 	}
 	size_t base_height = 128;
@@ -883,7 +838,7 @@ public:
 
 		}), 90);
 
-		if (entry_mode == ApmPerformanceMode_Normal && !displaySync.ds.handheld) {
+		if (entry_mode == OmmOperationMode_Handheld && !displaySync.ds.handheld) {
 			auto *clickableListItem = new tsl::elm::ListItem2(getStringID(Lang::Id_IncreaseRefreshRate)); //Increase refresh rate
 			clickableListItem->setClickListener([this](u64 keys) { 
 				if (keys & HidNpadButton_A) {
@@ -920,7 +875,7 @@ public:
 
 			list->addItem(clickableListItem2);
 		}
-		else if (entry_mode == ApmPerformanceMode_Boost && !displaySync.ds.docked) {
+		else if (entry_mode == OmmOperationMode_Console && !displaySync.ds.docked) {
 			auto *clickableListItem2 = new tsl::elm::ListItem2(getStringID(Lang::Id_ChangeRefreshRate)); //Change refresh rate
 			clickableListItem2->setClickListener([this](u64 keys) { 
 				if (keys & HidNpadButton_A) {
@@ -944,11 +899,11 @@ public:
 						Result rc = pmdmntGetApplicationProcessId(&PID);
 						if (R_SUCCEEDED(rc) && Shared) {
 							if (!displaySync.ds.handheld == true && (Shared -> FPSlocked) < 40) {
-								if (entry_mode == ApmPerformanceMode_Normal) SaltySD_SetDisplayRefreshRate(60);
+								if (entry_mode == OmmOperationMode_Handheld) SaltySD_SetDisplayRefreshRate(60);
 								Shared->displaySync.ds.handheld = false;
 							}
 							else if (!displaySync.ds.handheld) {
-								if (entry_mode == ApmPerformanceMode_Normal) SaltySD_SetDisplayRefreshRate(Shared -> FPSlocked);
+								if (entry_mode == OmmOperationMode_Handheld) SaltySD_SetDisplayRefreshRate(Shared -> FPSlocked);
 								Shared->displaySync.ds.handheld = (Shared -> FPSlocked) > 0;
 							}
 							else {
@@ -956,12 +911,12 @@ public:
 							}
 						}
 						else if (!displaySync.ds.handheld == true && (R_FAILED(rc) || !PluginRunning)) {
-							if (entry_mode == ApmPerformanceMode_Normal) SaltySD_SetDisplayRefreshRate(60);
+							if (entry_mode == OmmOperationMode_Handheld) SaltySD_SetDisplayRefreshRate(60);
 						}
 						SaltySD_Term();
 						displaySync.ds.handheld = !displaySync.ds.handheld;
 					}
-					if (entry_mode == ApmPerformanceMode_Normal) {
+					if (entry_mode == OmmOperationMode_Handheld) {
 						tsl::goBack();
 						tsl::changeTo<DisplayGui>();
 					}
@@ -984,11 +939,11 @@ public:
 							Result rc = pmdmntGetApplicationProcessId(&PID);
 							if (R_SUCCEEDED(rc) && Shared) {
 								if (!displaySync.ds.docked == true && (Shared -> FPSlockedDocked) < 40) {
-									if (entry_mode == ApmPerformanceMode_Boost) SaltySD_SetDisplayRefreshRate(60);
+									if (entry_mode == OmmOperationMode_Console) SaltySD_SetDisplayRefreshRate(60);
 									displaySync.ds.docked = false;
 								}
 								else if (!displaySync.ds.docked) {
-									if (entry_mode == ApmPerformanceMode_Boost) SaltySD_SetDisplayRefreshRate((Shared -> FPSlockedDocked));
+									if (entry_mode == OmmOperationMode_Console) SaltySD_SetDisplayRefreshRate((Shared -> FPSlockedDocked));
 									displaySync.ds.docked = (Shared -> FPSlockedDocked) > 0;
 								}
 								else {
@@ -996,12 +951,12 @@ public:
 								}
 							}
 							else if (!displaySync.ds.docked == true && (R_FAILED(rc) || !PluginRunning)) {
-								if (entry_mode == ApmPerformanceMode_Boost) SaltySD_SetDisplayRefreshRate(60);
+								if (entry_mode == OmmOperationMode_Console) SaltySD_SetDisplayRefreshRate(60);
 							}
 							SaltySD_Term();
 							displaySync.ds.docked = !displaySync.ds.docked;
 						}
-					if (entry_mode == ApmPerformanceMode_Boost) {
+					if (entry_mode == OmmOperationMode_Console) {
 						tsl::goBack();
 						tsl::changeTo<DisplayGui>();
 					}
@@ -1080,19 +1035,13 @@ public:
 	// Called once every frame to handle inputs not handled by other UI elements
 	virtual bool handleInput(u64 keysDown, u64 keysHeld, const HidTouchState &touchPos, HidAnalogStickState joyStickPosLeft, HidAnalogStickState joyStickPosRight) override {
 		if (!isLite) {
-			smInitialize();
-			if (R_SUCCEEDED(apmInitialize())) {
-				ApmPerformanceMode mode = ApmPerformanceMode_Invalid;
-				apmGetPerformanceMode(&mode);
-				apmExit();
-				if (mode != entry_mode) {
-					smExit();
-					tsl::goBack();
-					tsl::changeTo<DisplayGui>();
-					return true;
-				}
+			OmmOperationMode mode{};
+			ommGetOperationMode(&mode);
+			if (mode != entry_mode) {
+				tsl::goBack();
+				tsl::changeTo<DisplayGui>();
+				return true;
 			}
-			smExit();
 		}
 		return false;   // Return true here to singal the inputs have been consumed
 	}
